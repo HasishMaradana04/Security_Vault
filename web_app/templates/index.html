@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum-Resistant Secure Record Vault</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Aurora Background Effect */
+        .aurora-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .aurora-gradient {
+            position: absolute;
+            inset: -10px;
+            opacity: 0.5;
+            filter: blur(40px);
+            will-change: transform;
+            pointer-events: none;
+            background-image: 
+                repeating-linear-gradient(100deg, 
+                    rgba(255,255,255,0.1) 0%, 
+                    rgba(255,255,255,0.1) 7%, 
+                    transparent 10%, 
+                    transparent 12%, 
+                    rgba(255,255,255,0.1) 16%),
+                repeating-linear-gradient(100deg, 
+                    #667eea 10%, 
+                    #a78bfa 15%, 
+                    #818cf8 20%, 
+                    #c4b5fd 25%, 
+                    #764ba2 30%);
+            background-size: 300% 200%, 200% 200%;
+            background-position: 50% 50%, 50% 50%;
+            animation: aurora 60s linear infinite;
+        }
+        
+        .aurora-gradient::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(100deg, 
+                    rgba(255,255,255,0.05) 0%, 
+                    rgba(255,255,255,0.05) 7%, 
+                    transparent 10%, 
+                    transparent 12%, 
+                    rgba(255,255,255,0.05) 16%),
+                repeating-linear-gradient(100deg, 
+                    #667eea 10%, 
+                    #a78bfa 15%, 
+                    #818cf8 20%, 
+                    #c4b5fd 25%, 
+                    #764ba2 30%);
+            background-size: 200% 100%, 100% 100%;
+            background-attachment: fixed;
+            animation: aurora-reverse 40s linear infinite;
+            mix-blend-mode: difference;
+        }
+        
+        @keyframes aurora {
+            0% {
+                background-position: 50% 50%, 50% 50%;
+            }
+            50% {
+                background-position: 350% 50%, 250% 50%;
+            }
+            100% {
+                background-position: 50% 50%, 50% 50%;
+            }
+        }
+        
+        @keyframes aurora-reverse {
+            0% {
+                background-position: 0% 0%, 0% 0%;
+            }
+            50% {
+                background-position: 100% 100%, 100% 100%;
+            }
+            100% {
+                background-position: 0% 0%, 0% 0%;
+            }
+        }
+        
+        .scroll-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            perspective: 1000px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .scroll-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .scroll-header {
+            text-align: center;
+            margin-bottom: 60px;
+            transform-style: preserve-3d;
+            animation: fadeInDown 1s ease-out;
+        }
+        
+        .scroll-header h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 1rem;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .scroll-header p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #222222;
+            border-radius: 30px;
+            border: 4px solid #6C6C6C;
+            box-shadow: 
+                0 0 0 rgba(0,0,0,0.3),
+                0 9px 20px rgba(0,0,0,0.29),
+                0 37px 37px rgba(0,0,0,0.26),
+                0 84px 50px rgba(0,0,0,0.15),
+                0 149px 60px rgba(0,0,0,0.04),
+                0 233px 65px rgba(0,0,0,0.01);
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease-out;
+            animation: cardFloat 1.2s ease-out;
+        }
+        
+        @keyframes cardFloat {
+            0% {
+                opacity: 0;
+                transform: rotateX(20deg) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: rotateX(0deg) scale(1);
+            }
+        }
+        
+        .container:hover {
+            transform: translateY(-5px) rotateX(2deg);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 26px 26px 0 0;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+            background: white;
+            border-radius: 0 0 26px 26px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+        }
+        
+        .output {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .output-success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .output-error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .output-info {
+            background: #d1ecf1;
+            border: 2px solid #bee5eb;
+            color: #0c5460;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            margin: 5px 5px 5px 0;
+        }
+        
+        .info-box {
+            background: #fff3cd;
+            border: 2px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #856404;
+        }
+        
+        .record-data {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .record-data p {
+            margin: 8px 0;
+            color: #333;
+        }
+        
+        .record-data strong {
+            color: #667eea;
+        }
+        
+        .status-panel {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 2px solid #667eea;
+        }
+        
+        .status-panel h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-value {
+            font-weight: 600;
+            color: #27ae60;
+        }
+        
+        .status-value.inactive {
+            color: #95a5a6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Aurora Background Effect -->
+    <div class="aurora-background">
+        <div class="aurora-gradient"></div>
+    </div>
+    
+    <div class="scroll-container">
+        <div class="scroll-wrapper">
+            <div class="scroll-header">
+                <h1>🔐 Quantum-Resistant Secure Vault</h1>
+                <p>Protecting Rural Digital Land Records with Post-Quantum Cryptography</p>
+            </div>
+            <div class="container" id="mainContainer">
+        <div class="header">
+            <h1>🔐 Quantum-Resistant Secure Record Vault</h1>
+            <p>Rural Digital Records Protection System - Hackathon Demo</p>
+            <div style="margin-top: 15px;">
+                <span class="badge">AES-256-GCM</span>
+                <span class="badge">Post-Quantum Ready</span>
+                <span class="badge">Backend Security</span>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="info-box">
+                <strong>⚠️ Demo Note:</strong> This is a hackathon prototype demonstrating backend-enforced encryption.
+                All cryptographic operations happen server-side. No keys are exposed to the client.
+            </div>
+            
+            <!-- System Status Panel -->
+            <div class="status-panel" id="statusPanel">
+                <h3>📊 System Status</h3>
+                <div id="statusContent">
+                    <p style="color: #666; text-align: center;">Loading status...</p>
+                </div>
+            </div>
+            
+            <!-- Section 1: Create & Encrypt Record -->
+            <div class="section">
+                <h2>📝 Step 1: Create & Encrypt Record</h2>
+                <form id="encryptForm">
+                    <div class="form-group">
+                        <label for="owner_name">Owner Name:</label>
+                        <input type="text" id="owner_name" name="owner_name" required 
+                               placeholder="e.g., Ramesh Kumar">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="land_id">Land ID / Survey Number:</label>
+                        <input type="text" id="land_id" name="land_id" required 
+                               placeholder="e.g., SY-2024-1234">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="village">Village Name:</label>
+                        <input type="text" id="village" name="village" required 
+                               placeholder="e.g., Gummidipoondi">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="area">Area (in acres):</label>
+                        <input type="text" id="area" name="area" required 
+                               placeholder="e.g., 2.5">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">🔒 Encrypt & Store (Quantum-Safe)</button>
+                </form>
+                
+                <div id="encryptOutput"></div>
+            </div>
+            
+            <!-- Section 2: Decryption Attempts -->
+            <div class="section">
+                <h2>🔓 Step 2: Decryption Attempts</h2>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Demonstrate the difference between authorized and unauthorized access:
+                </p>
+                
+                <button onclick="unauthorizedDecrypt()" class="btn btn-danger">
+                    🚫 Attempt Unauthorized Decryption
+                </button>
+                
+                <button onclick="authorizedDecrypt()" class="btn btn-success">
+                    ✅ Authorized Decryption
+                </button>
+                
+                <div id="decryptOutput"></div>
+            </div>
+        </div>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        // 3D Scroll Animation Effect
+        let ticking = false;
+        const container = document.getElementById('mainContainer');
+        
+        function update3DEffect() {
+            const scrollPercent = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+            const scrollClamped = Math.min(Math.max(scrollPercent, 0), 1);
+            
+            // Calculate transformations
+            const rotateX = 20 * (1 - scrollClamped);
+            const scale = 1.05 - (0.05 * scrollClamped);
+            const translateY = -100 * scrollClamped;
+            
+            // Apply transforms
+            if (container) {
+                container.style.transform = `rotateX(${rotateX}deg) scale(${scale})`;
+            }
+            
+            const scrollHeader = document.querySelector('.scroll-header');
+            if (scrollHeader) {
+                scrollHeader.style.transform = `translateY(${translateY}px)`;
+            }
+            
+            ticking = false;
+        }
+        
+        function requestTick() {
+            if (!ticking) {
+                window.requestAnimationFrame(update3DEffect);
+                ticking = true;
+            }
+        }
+        
+        window.addEventListener('scroll', requestTick);
+        window.addEventListener('load', update3DEffect);
+        
+    
+        // Load system status on page load
+        async function loadStatus() {
+            try {
+                const response = await fetch('/status');
+                const status = await response.json();
+                
+                const statusContent = document.getElementById('statusContent');
+                statusContent.innerHTML = `
+                    <div class="status-item">
+                        <span>System Status:</span>
+                        <span class="status-value">✅ ${status.status.toUpperCase()}</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Encrypted Record:</span>
+                        <span class="status-value ${!status.has_encrypted_data ? 'inactive' : ''}">
+                            ${status.has_encrypted_data ? '✅ Present (' + status.encrypted_size + ' bytes)' : '❌ Not Found'}
+                        </span>
+                    </div>
+                    <div class="status-item">
+                        <span>Vault Key:</span>
+                        <span class="status-value ${!status.has_vault_key ? 'inactive' : ''}">
+                            ${status.has_vault_key ? '✅ Secured (' + status.key_size + ' bytes)' : '❌ Not Generated'}
+                        </span>
+                    </div>
+                    <div class="status-item">
+                        <span>Encryption:</span>
+                        <span class="status-value">${status.encryption}</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Key Exchange:</span>
+                        <span class="status-value">${status.key_exchange}</span>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Failed to load status:', error);
+                document.getElementById('statusContent').innerHTML = 
+                    '<p style="color: #e74c3c;">Failed to load status</p>';
+            }
+        }
+        
+        // Load status on page load
+        document.addEventListener('DOMContentLoaded', loadStatus);
+        
+        // Encrypt Form Submission
+        document.getElementById('encryptForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                owner_name: document.getElementById('owner_name').value,
+                land_id: document.getElementById('land_id').value,
+                village: document.getElementById('village').value,
+                area: document.getElementById('area').value
+            };
+            
+            const outputDiv = document.getElementById('encryptOutput');
+            outputDiv.innerHTML = '<p style="color: #666;">⏳ Encrypting record...</p>';
+            
+            try {
+                const response = await fetch('/encrypt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    outputDiv.innerHTML = `
+                        <div class="output output-success">
+                            <strong>✓ SUCCESS</strong><br><br>
+                            ${data.message}<br><br>
+                            <strong>Encryption Details:</strong><br>
+                            • Algorithm: ${data.encryption_info.algorithm}<br>
+                            • Key Exchange: ${data.encryption_info.key_exchange}<br>
+                            • Note: ${data.encryption_info.note}<br><br>
+                            <strong>Encrypted Data Preview:</strong><br>
+                            <code style="word-break: break-all;">${data.encrypted_preview}</code>
+                        </div>
+                    `;
+                    // Refresh status panel
+                    loadStatus();
+                } else {
+                    outputDiv.innerHTML = `
+                        <div class="output output-error">
+                            <strong>✗ ERROR</strong><br><br>
+                            ${data.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                outputDiv.innerHTML = `
+                    <div class="output output-error">
+                        <strong>✗ ERROR</strong><br><br>
+                        Failed to connect to server: ${error.message}
+                    </div>
+                `;
+            }
+        });
+        
+        // Unauthorized Decryption
+        async function unauthorizedDecrypt() {
+            const outputDiv = document.getElementById('decryptOutput');
+            outputDiv.innerHTML = '<p style="color: #666;">⏳ Attempting decryption...</p>';
+            
+            try {
+                const response = await fetch('/decrypt/unauthorized', {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                outputDiv.innerHTML = `
+                    <div class="output output-error">
+                        <strong>🚫 ${data.message}</strong><br><br>
+                        ${data.details}<br><br>
+                        <em>Backend security layer successfully blocked unauthorized access.</em>
+                    </div>
+                `;
+            } catch (error) {
+                outputDiv.innerHTML = `
+                    <div class="output output-error">
+                        <strong>✗ ERROR</strong><br><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Authorized Decryption
+        async function authorizedDecrypt() {
+            const outputDiv = document.getElementById('decryptOutput');
+            outputDiv.innerHTML = '<p style="color: #666;">⏳ Decrypting...</p>';
+            
+            try {
+                const response = await fetch('/decrypt/authorized', {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    outputDiv.innerHTML = `
+                        <div class="output output-success">
+                            <strong>✓ ${data.message}</strong><br><br>
+                            <div class="record-data">
+                                <p><strong>Owner Name:</strong> ${data.data.owner_name}</p>
+                                <p><strong>Land ID:</strong> ${data.data.land_id}</p>
+                                <p><strong>Village:</strong> ${data.data.village}</p>
+                                <p><strong>Area:</strong> ${data.data.area} acres</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    outputDiv.innerHTML = `
+                        <div class="output output-error">
+                            <strong>✗ ${data.message}</strong><br><br>
+                            Please encrypt a record first.
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                outputDiv.innerHTML = `
+                    <div class="output output-error">
+                        <strong>✗ ERROR</strong><br><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

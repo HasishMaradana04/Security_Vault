@@ -1,0 +1,6 @@
+{
+  "record_type": "rural_land_record",
+  "encryption": "AES-256-GCM",
+  "key_exchange": "Post-Quantum (Simulated Kyber-1024)",
+  "encrypted_size": 121
+}
